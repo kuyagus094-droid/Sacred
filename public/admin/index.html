@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin – SACRED APK STORE</title>
+<style>:root{--bg:#09090B;--card:#18181B;--p:#8B5CF6;--s:#A78BFA;--m:#A1A1AA}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px system-ui,sans-serif}main{max-width:900px;margin:auto;padding:20px}
+input,select,textarea{width:100%;background:var(--card);color:#fff;border:1px solid #27272a;border-radius:10px;padding:10px;margin:4px 0 12px;font:inherit}label{color:var(--m);font-size:13px}.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;cursor:pointer}.btn.g{background:#27272a}.btn.r{background:#b91c1c}
+.box{background:var(--card);border-radius:16px;padding:18px;margin-bottom:18px}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:200px}.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.st div{background:#0f0f12;border-radius:12px;padding:12px}.st b{display:block;font-size:22px;color:var(--s)}
+.li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #27272a;flex-wrap:wrap}.li span{flex:1;min-width:160px}progress{width:100%}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--p);padding:10px 18px;border-radius:10px;display:none}</style></head><body><main id="m"></main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3500)};
+const api=async(u,m='GET',b)=>{const r=await fetch('/api/admin'+u,{method:m,headers:{'Content-Type':'application/json','X-Requested-With':'sacred'},body:b&&JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Error');return j};
+const pub=async u=>(await fetch('/api'+u)).json();
+function login(){$('#m').innerHTML=`<div class="box" style="max-width:380px;margin:80px auto"><h2>SACRED ADMIN</h2><label>Email</label><input id="e" type="email"><label>Password</label><input id="p" type="password"><button class="btn" id="go">Log in</button></div>`;
+ $('#go').onclick=async()=>{try{await api('/login','POST',{email:$('#e').value,password:$('#p').value});dash()}catch(e){toast(e.message)}}}
+const put=(url,file,type,cb)=>new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',type);x.upload.onprogress=e=>cb(e.loaded/e.total);x.onload=()=>x.status<300?ok():no(Error('Upload failed ('+x.status+')'));x.onerror=()=>no(Error('Upload failed (check bucket CORS)'));x.send(file)});
+async function dash(){try{await api('/me')}catch{return login()}
+ const [st,cats]=await Promise.all([api('/stats'),pub('/categories')]);
+ $('#m').innerHTML=`<div class="row" style="align-items:center"><h1>Dashboard</h1><button class="btn g" style="flex:0" id="lo">Log out</button></div>
+ <div class="box st">${[['Apps',st.apps],['Downloads',st.downloads],['Versions',st.versions],['Categories',st.categories],['Storage',(st.storage/1048576).toFixed(0)+' MB']].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')}</div>
+ <div class="box"><h2>Upload & publish</h2><div class="row"><div><label>APK file</label><input id="apk" type="file" accept=".apk"></div><div><label>Icon</label><input id="ic" type="file" accept="image/png,image/jpeg,image/webp"></div><div><label>Screenshots</label><input id="sh" type="file" multiple accept="image/png,image/jpeg,image/webp"></div></div>
+ <div class="row"><div><label>App name</label><input id="n"></div><div><label>Package name</label><input id="pk" placeholder="com.example.app"></div></div>
+ <div class="row"><div><label>Version name</label><input id="vn"></div><div><label>Version code</label><input id="vc" type="number"></div><div><label>Developer</label><input id="dv"></div></div>
+ <div class="row"><div><label>Category</label><select id="ct">${cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div><div><label>Status</label><select id="stt"><option value="published">Published</option><option value="draft">Draft</option></select></div><div><label>Featured</label><select id="ft"><option value="">No</option><option value="1">Yes</option></select></div></div>
+ <label>Short description</label><input id="sd" maxlength="300"><label>Full description</label><textarea id="ds" rows="5"></textarea><label>What's New</label><textarea id="wn" rows="3"></textarea>
+ <progress id="pr" value="0" max="1" hidden></progress><p id="msg" style="color:var(--m)"></p><button class="btn" id="pb">PUBLISH</button></div>
+ <div class="box"><h2>Categories</h2><div class="row"><input id="nc" placeholder="New category"><button class="btn g" id="ac" style="flex:0">Add</button></div>${cats.map(c=>`<div class="li"><span>${esc(c.name)}</span><button class="btn r" data-dc="${c.id}">Delete</button></div>`).join('')}</div>
+ <div class="box"><h2>Manage apps</h2><div id="ls">Loading…</div></div>`;
+ $('#lo').onclick=async()=>{await api('/logout','POST');login()};
+ $('#ac').onclick=()=>api('/categories','POST',{name:$('#nc').value}).then(dash).catch(e=>toast(e.message));
+ document.querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>confirm('Delete category?')&&api('/categories/'+b.dataset.dc,'DELETE').then(dash));
+ $('#apk').onchange=e=>{const f=e.target.files[0];if(f)$('#msg').textContent=f.name+' · '+(f.size/1048576).toFixed(1)+' MB'};
+ $('#pb').onclick=publish;lst()}
+async function lst(){const r=await api('/apps');$('#ls').innerHTML=r.map(a=>`<div class="li"><span><b>${esc(a.app_name)}</b> v${esc(a.current_version)} · ${esc(a.status)} · ${a.total_downloads} dl</span>
+ <button class="btn g" data-a="${a.id}" data-s="${a.status==='published'?'unpublished':'published'}">${a.status==='published'?'Unpublish':'Publish'}</button><button class="btn g" data-f="${a.id}" data-v="${!a.featured}">${a.featured?'Unfeature':'Feature'}</button><button class="btn r" data-x="${a.id}">Delete</button></div>`).join('')||'No apps yet.';
+ document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>api('/apps/'+b.dataset.a,'PATCH',{status:b.dataset.s}).then(lst));
+ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>api('/apps/'+b.dataset.f,'PATCH',{featured:b.dataset.v==='true'}).then(lst));
+ document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>confirm('Permanently delete this app and all versions?')&&api('/apps/'+b.dataset.x,'DELETE').then(lst))}
+async function publish(){const btn=$('#pb'),msg=$('#msg'),pr=$('#pr'),apk=$('#apk').files[0],ic=$('#ic').files[0],sh=[...$('#sh').files];
+ try{if(!apk)throw Error('Choose an APK file');btn.disabled=true;pr.hidden=false;msg.textContent='Validating & hashing…';
+  const buf=await apk.arrayBuffer();if(new Uint8Array(buf.slice(0,4)).join()!=='80,75,3,4')throw Error('Not a valid APK (ZIP) file');
+  const sha=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const files=[{kind:'apk'},...(ic?[{kind:'img',type:ic.type}]:[]),...sh.map(f=>({kind:'img',type:f.type}))],srcs=[apk,...(ic?[ic]:[]),...sh];
+  const ps=await api('/presign','POST',{files});
+  for(let i=0;i<ps.length;i++){msg.textContent=`Uploading ${i+1}/${ps.length}…`;await put(ps[i].url,srcs[i],i?srcs[i].type:'application/vnd.android.package-archive',p=>pr.value=p)}
+  msg.textContent='Publishing…';let k=1;
+  await api('/publish','POST',{app_name:$('#n').value,package_name:$('#pk').value.trim(),version_name:$('#vn').value,version_code:$('#vc').value,developer:$('#dv').value,category_id:$('#ct').value,status:$('#stt').value,featured:!!$('#ft').value,
+   short_description:$('#sd').value,description:$('#ds').value,whats_new:$('#wn').value,apk_key:ps[0].key,sha256:sha,icon_url:ic?ps[k++].publicUrl:null,screenshots:ps.slice(k).map(p=>p.publicUrl)});
+  toast('Published!');dash()}catch(e){msg.textContent='';toast(e.message)}finally{btn.disabled=false;pr.hidden=true}}
+dash();
+</script></body></html>
