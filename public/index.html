@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SACRED APK STORE</title>
+<style>:root{--bg:#09090B;--card:#18181B;--p:#8B5CF6;--s:#A78BFA;--m:#A1A1AA}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px system-ui,sans-serif}a{color:inherit;text-decoration:none}
+nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:14px 20px;background:#0f0f12;position:sticky;top:0;z-index:5;border-bottom:1px solid #27272a}nav b{color:var(--s);margin-right:auto;font-size:18px}nav a{color:var(--m)}nav a:hover{color:#fff}
+main{max-width:1100px;margin:auto;padding:20px}input,select{background:var(--card);color:#fff;border:1px solid #27272a;border-radius:10px;padding:10px 12px}.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.bar input{flex:1;min-width:180px}
+h2{margin:28px 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.card{background:var(--card);border-radius:16px;padding:14px;transition:.2s}a.card:hover{transform:translateY(-4px);box-shadow:0 8px 24px #8b5cf633}
+.card img,.ic{width:64px;height:64px;border-radius:14px;background:#27272a;object-fit:cover;display:block}.card b{display:block;margin:10px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}small,.m{color:var(--m)}
+.sk{height:150px;border-radius:16px;background:linear-gradient(90deg,#18181b,#222226,#18181b);background-size:200%;animation:s 1.2s infinite}@keyframes s{to{background-position:-200%}}
+.btn{display:inline-block;background:var(--p);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:600;cursor:pointer}.chip{background:var(--card);border-radius:99px;padding:6px 14px;margin:0 6px 6px 0;display:inline-block;color:var(--s)}
+.shots{display:flex;gap:10px;overflow-x:auto}.shots img{height:300px;border-radius:12px}.warn{background:#3f2a0a;color:#fcd34d;padding:10px 14px;border-radius:10px;margin:16px 0}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--p);padding:10px 18px;border-radius:10px;display:none}.hd{display:flex;gap:16px;align-items:center}.hd .ic{width:96px;height:96px}pre{white-space:pre-wrap;font:inherit}</style></head><body>
+<nav><b>SACRED APK STORE</b><a href="#/">Home</a><a href="#/?c=">Apps</a><a href="#/?c=games">Games</a><a href="#/categories">Categories</a><a href="#/about">About</a></nav>
+<main id="v"></main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),mb=n=>(n/1048576).toFixed(1)+' MB';
+const api=async u=>{const r=await fetch('/api'+u);if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Request failed');return r.json()};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2500)};
+const card=a=>`<a class="card" href="#/app/${a.id}">${a.icon_url?`<img src="${esc(a.icon_url)}" alt="">`:'<div class="ic"></div>'}<b>${esc(a.app_name)}</b><small>${esc(a.category||'')} · v${esc(a.current_version)}</small></a>`;
+const sk='<div class="grid">'+'<div class="sk"></div>'.repeat(6)+'</div>';
+function section(t,qs){const id='s'+Math.random().toString(36).slice(2);return{id,html:`<h2>${t}</h2><div id="${id}">${sk}</div>`,run:async()=>{try{const r=await api('/apps?'+qs);$('#'+id).innerHTML=r.length?`<div class="grid">${r.map(card).join('')}</div>`:'<p class="m">Nothing here yet.</p>'}catch(e){$('#'+id).innerHTML='<p class="m">Could not load: '+esc(e.message)+'</p>'}}}}
+async function home(p){const cats=await api('/categories').catch(()=>[]);
+ $('#v').innerHTML=`<div class="bar"><input id="q" placeholder="Search name, package, developer, category…" value="${esc(p.get('q')||'')}"><select id="so"><option value="">Latest</option><option value="updated">Recently Updated</option><option value="downloads">Most Downloaded</option><option value="alpha">A–Z</option></select></div>
+ <div>${cats.map(c=>`<a class="chip" href="#/?c=${c.slug}">${esc(c.name)}</a>`).join('')}</div><div id="out"></div>`;
+ const go=()=>{const q=$('#q').value,so=$('#so').value,u=new URLSearchParams({q,sort:so,category:p.get('c')||''});api('/apps?'+u).then(r=>$('#out').innerHTML=`<h2>Results</h2>`+(r.length?`<div class="grid">${r.map(card).join('')}</div>`:'<p class="m">No apps found.</p>')).catch(e=>$('#out').innerHTML='<p class="m">'+esc(e.message)+'</p>')};
+ $('#q').oninput=(()=>{let t;return()=>{clearTimeout(t);t=setTimeout(go,300)}})();$('#so').onchange=go;
+ if(p.get('q')||p.get('c')!==null){go();return}
+ const S=[section('Featured Apps','featured=1'),section('Latest APK Uploads',''),section('Recently Updated','sort=updated'),section('Popular Downloads','sort=downloads')];
+ $('#out').innerHTML=S.map(x=>x.html).join('');S.forEach(x=>x.run());}
+async function detail(id){$('#v').innerHTML=sk;try{const a=await api('/apps/'+id),v=a.versions[0];document.title=a.app_name+' – SACRED APK STORE';
+ $('#v').innerHTML=`<div class="hd">${a.icon_url?`<img class="ic" src="${esc(a.icon_url)}">`:'<div class="ic"></div>'}<div><h1 style="margin:0">${esc(a.app_name)}</h1><div class="m">${esc(a.developer)} · ${esc(a.category||'')}</div><div class="m">${esc(a.package_name)}</div></div></div>
+ <p><span class="chip">v${esc(a.current_version)}</span><span class="chip">${mb(a.file_size)}</span><span class="chip">${a.total_downloads} downloads</span><span class="chip">Updated ${new Date(a.updated_at).toLocaleDateString()}</span></p>
+ <a class="btn" href="/api/download/${v.id}">Download APK</a> <button class="btn" style="background:#27272a" id="cp">Copy link</button>
+ <div class="warn">⚠ Third-party APK files may be unsafe. Install only applications you trust.</div>
+ ${a.screenshots.length?`<div class="shots">${a.screenshots.map(u=>`<img src="${esc(u)}" loading="lazy">`).join('')}</div>`:''}
+ <h2>What's New</h2><pre>${esc(a.whats_new)}</pre><h2>About</h2><pre>${esc(a.description||a.short_description)}</pre>
+ <h2>SHA-256</h2><small style="word-break:break-all">${esc(v.sha256)}</small><h2>Version history</h2>${a.versions.map(x=>`<div class="card" style="margin-bottom:8px"><b>v${esc(x.version_name)} <small>(${x.version_code}) · ${mb(x.file_size)} · ${new Date(x.created_at).toLocaleDateString()}</small></b><pre class="m">${esc(x.whats_new)}</pre><a class="m" href="/api/download/${x.id}">Download this version</a></div>`).join('')}`;
+ $('#cp').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>toast('Link copied')).catch(()=>toast('Copy failed'))}catch(e){$('#v').innerHTML='<p class="m">'+esc(e.message)+'</p>'}}
+function route(){const[h,qs]=(location.hash.slice(1)||'/').split('?'),p=new URLSearchParams(qs||'');document.title='SACRED APK STORE';
+ if(h.startsWith('/app/'))detail(h.slice(5));else if(h==='/categories')api('/categories').then(c=>$('#v').innerHTML='<h2>Categories</h2>'+c.map(x=>`<a class="chip" href="#/?c=${x.slug}">${esc(x.name)}</a>`).join(''));
+ else if(h==='/about')$('#v').innerHTML='<h2>About</h2><p class="m">SACRED APK STORE publishes Android APK files. Third-party APKs may be unsafe; install only what you trust.</p>';else home(p)}
+addEventListener('hashchange',route);route();
+</script></body></html>
