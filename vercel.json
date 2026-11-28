@@ -1,0 +1,2 @@
+{"functions":{"api/index.js":{"includeFiles":"database/**","maxDuration":30}},
+"rewrites":[{"source":"/api/(.*)","destination":"/api/index.js"},{"source":"/admin","destination":"/admin/index.html"}]}
